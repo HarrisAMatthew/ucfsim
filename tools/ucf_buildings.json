@@ -1,0 +1,699 @@
+{
+ "_about": "Per-building facts used by build_world.py. year/gsf from the UCF Libraries building inventory (guides.ucf.edu/statistics-ucf/buildinginventory); floors = gsf / real OSM footprint. Materials follow the UCF Campus Master Plan 2015-2025, Architectural Design Guidelines (fp.ucf.edu): reddish-brown 'UCF blend' brick, punched openings on the oldest buildings, cream brick + silver metal + horizontal lines on newer ones. 'look' overrides the era rule where a source says otherwise.",
+ "sources": {
+  "inventory": "https://guides.ucf.edu/statistics-ucf/buildinginventory",
+  "design_guidelines": "https://fp.ucf.edu/wp-content/uploads/planning/mp2015/2-15 ADG DA.pdf",
+  "academic_village": "https://engr.psu.edu/ae/thesis/portfolios/2006/sma190/buildingabstract.pdf (stucco over brick, Spanish villa, 4 storeys, 40 ft)",
+  "arena": "https://www.athleticbusiness.com/project-galleries/architectural-showcase/PiOfsCcMvA/university-of-central-florida-orlando-fla (glass, stucco, metal panels)",
+  "stadium": "https://en.wikipedia.org/wiki/Acrisure_Bounce_House (steel frame, brick cladding)",
+  "towers": "https://finfrock.com/?p=10105 (precast concrete)",
+  "colbourn": "https://schenkelshultz.com/?p=461 (campus brick palette + horizontal metal panels)",
+  "classroom2": "https://energy.ucf.edu/2015/04/10/cbii-achieves-leed-gold/ (79,998 sq ft, 2013)",
+  "aerials_2026_12": "User-supplied Google Earth 3D screenshots + ground photos (Dec 2026), used as visual reference only: Union massing, Millican branching columns, Classroom Building I arcade, Towers/garages colours and cupolas, arena roof/fascia, engineering district."
+ },
+ "buildings": {
+  "Millican Hall": [
+   1971,
+   87742
+  ],
+  "John C. Hitt Library": [
+   1968,
+   226506,
+   {
+    "levels": 4
+   }
+  ],
+  "Chemistry Building": [
+   1968,
+   49073
+  ],
+  "Theatre": [
+   1968,
+   29469
+  ],
+  "Ferrell Commons": [
+   1968,
+   93860
+  ],
+  "Volusia Hall": [
+   1968,
+   24456
+  ],
+  "Lake Hall": [
+   1968,
+   24456
+  ],
+  "Osceola Hall": [
+   1968,
+   24456
+  ],
+  "Polk Hall": [
+   1968,
+   24456
+  ],
+  "Mathematical Sciences Building": [
+   1970,
+   106523
+  ],
+  "Technology Commons I": [
+   1969,
+   10779
+  ],
+  "Howard Phillips Hall": [
+   1969,
+   64619
+  ],
+  "Facilities and Safety": [
+   1969,
+   103286
+  ],
+  "Rehearsal Hall": [
+   1974,
+   10743
+  ],
+  "Biological Sciences Building": [
+   1975,
+   116607
+  ],
+  "Education Complex": [
+   1977,
+   110272
+  ],
+  "Print Shop": [
+   1976,
+   12515
+  ],
+  "Creative School for Children": [
+   1976,
+   5751
+  ],
+  "John T. Washington Center": [
+   1980,
+   59071
+  ],
+  "Counseling and Psychological Services": [
+   1980,
+   15250
+  ],
+  "Early Childhood Center": [
+   1995,
+   3627
+  ],
+  "Technology Commons II": [
+   1982,
+   33370
+  ],
+  "Brevard Hall": [
+   1981,
+   27926
+  ],
+  "Orange Hall": [
+   1981,
+   37241
+  ],
+  "Seminole Hall": [
+   1981,
+   37241
+  ],
+  "Engineering I": [
+   1985,
+   130885
+  ],
+  "Business Administration I": [
+   1989,
+   121074,
+   {
+    "look": "creambase"
+   }
+  ],
+  "Laboratory & Environmental Support": [
+   1989,
+   9569
+  ],
+  "Emergency Operation Center": [
+   1990,
+   7043
+  ],
+  "Visual Arts Building": [
+   1991,
+   85000
+  ],
+  "Student Union": [
+   1996,
+   161755
+  ],
+  "CREOL": [
+   1996,
+   111891
+  ],
+  "College of Sciences": [
+   1996,
+   54644
+  ],
+  "Lake Claire 55": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire 56": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire 57": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire 58": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire 59": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire 60": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire 61": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire 62": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire 63": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire 64": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire 66": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire 67": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire 68": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire 69": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire 70": [
+   1994,
+   14652,
+   {
+    "look": "lakeclaire"
+   }
+  ],
+  "Lake Claire Community Center": [
+   1994,
+   null,
+   {
+    "look": "lakeclaire",
+    "levels": 1
+   }
+  ],
+  "Barbara Ying Center": [
+   1996,
+   5789
+  ],
+  "Housing Administration Building": [
+   1998,
+   6675
+  ],
+  "Observatory and Astronomy Laboratory": [
+   1996,
+   2070
+  ],
+  "Nicholson School of Communication": [
+   1997,
+   81576
+  ],
+  "Engine Research Laboratory": [
+   1996,
+   3569
+  ],
+  "Wayne Densch Sports Center": [
+   2003,
+   45330,
+   {
+    "look": "metalshed",
+    "levels": 2
+   }
+  ],
+  "Parking Garage I": [
+   1997,
+   387638,
+   {
+    "look": "garage_brick"
+   }
+  ],
+  "Classroom Building I": [
+   2000,
+   99380,
+   {
+    "look": "creambase",
+    "levels": 4
+   }
+  ],
+  "Health Sciences I": [
+   1999,
+   93897,
+   {
+    "look": "creambase"
+   }
+  ],
+  "Health Sciences II": [
+   2001,
+   61904,
+   {
+    "look": "creambase"
+   }
+  ],
+  "Center for Multilingual Multicultural Studies": [
+   2002,
+   17592
+  ],
+  "Parking Garage C": [
+   1998,
+   387638,
+   {
+    "look": "garage_brick"
+   }
+  ],
+  "Sumter Hall": [
+   1999,
+   59200
+  ],
+  "Citrus Hall": [
+   1999,
+   37100
+  ],
+  "Flager Hall": [
+   1999,
+   59200
+  ],
+  "College of Arts & Humanities": [
+   1998,
+   12243
+  ],
+  "Recreation and Wellness Center": [
+   2001,
+   156111
+  ],
+  "Parking Garage B": [
+   2000,
+   387638,
+   {
+    "look": "garage_brick"
+   }
+  ],
+  "Engineering II": [
+   2001,
+   105545,
+   {
+    "look": "creambase"
+   }
+  ],
+  "Teaching Academy": [
+   2003,
+   68094
+  ],
+  "Business Administration II": [
+   2003,
+   60809
+  ],
+  "Burnett Honors College": [
+   2002,
+   22220
+  ],
+  "Duke Energy Welcome Center": [
+   2004,
+   18717
+  ],
+  "Parking Garage D": [
+   2002,
+   387638,
+   {
+    "look": "garage_tan"
+   }
+  ],
+  "Classroom Building II": [
+   2013,
+   79998,
+   {
+    "look": "creambase"
+   }
+  ],
+  "Psychology Building": [
+   2007,
+   76257
+  ],
+  "Nike 102": [
+   2001,
+   42731,
+   {
+    "look": "village"
+   }
+  ],
+  "Nike 103": [
+   2001,
+   41617,
+   {
+    "look": "village"
+   }
+  ],
+  "Nike 104": [
+   2001,
+   53130,
+   {
+    "look": "village"
+   }
+  ],
+  "Nike 105": [
+   2001,
+   4856,
+   {
+    "look": "village"
+   }
+  ],
+  "Nike 106": [
+   2001,
+   53130,
+   {
+    "look": "village"
+   }
+  ],
+  "Nike 107": [
+   2001,
+   4856,
+   {
+    "look": "village"
+   }
+  ],
+  "Hercules 108": [
+   2002,
+   38686,
+   {
+    "look": "village"
+   }
+  ],
+  "Hercules 109": [
+   2002,
+   42731,
+   {
+    "look": "village"
+   }
+  ],
+  "Hercules 110": [
+   2002,
+   41617,
+   {
+    "look": "village"
+   }
+  ],
+  "Hercules 111": [
+   2002,
+   53130,
+   {
+    "look": "village"
+   }
+  ],
+  "Hercules 112": [
+   2002,
+   4856,
+   {
+    "look": "village"
+   }
+  ],
+  "Hercules 113": [
+   2002,
+   53130,
+   {
+    "look": "village"
+   }
+  ],
+  "Hercules 114": [
+   2002,
+   4856,
+   {
+    "look": "village"
+   }
+  ],
+  "Hercules 25": [
+   2002,
+   null,
+   {
+    "look": "village",
+    "levels": 1
+   }
+  ],
+  "Academic Village Mailboxes": [
+   2002,
+   961,
+   {
+    "look": "village"
+   }
+  ],
+  "Neptune 156": [
+   2006,
+   null,
+   {
+    "look": "village",
+    "levels": 4
+   }
+  ],
+  "Neptune 157": [
+   2006,
+   null,
+   {
+    "look": "village",
+    "levels": 4
+   }
+  ],
+  "Neptune 158": [
+   2006,
+   null,
+   {
+    "look": "village",
+    "levels": 4
+   }
+  ],
+  "Neptune 159": [
+   2006,
+   null,
+   {
+    "look": "village",
+    "levels": 2
+   }
+  ],
+  "L3Harris Engineering Center": [
+   2006,
+   113866
+  ],
+  "Leisure Pool Services": [
+   2005,
+   5326
+  ],
+  "Performing Arts Center Music": [
+   2010,
+   null,
+   {
+    "levels": 3
+   }
+  ],
+  "Performing Arts Center Theatre": [
+   2010,
+   null,
+   {
+    "levels": 3
+   }
+  ],
+  "Physical Sciences Building": [
+   2010,
+   128887
+  ],
+  "Morgridge International Reading Center": [
+   2011,
+   16726
+  ],
+  "Fairwinds Alumni Center": [
+   2005,
+   26953
+  ],
+  "Health Center & Pharmacy": [
+   2005,
+   48392
+  ],
+  "Nicholson Fieldhouse": [
+   2005,
+   81337,
+   {
+    "look": "metalshed",
+    "levels": 3
+   }
+  ],
+  "Kenneth G. Dixon Career Development Center": [
+   2010,
+   27000
+  ],
+  "Parking Garage A": [
+   2007,
+   487433,
+   {
+    "look": "garage_brick"
+   }
+  ],
+  "UCF Police Department": [
+   2010,
+   36240
+  ],
+  "Parking Garage H": [
+   2011,
+   400200,
+   {
+    "look": "garage_brick"
+   }
+  ],
+  "Visitor and Parking Information Center": [
+   2010,
+   2260
+  ],
+  "Trevor Colbourn Hall": [
+   2018,
+   136786,
+   {
+    "levels": 5
+   }
+  ],
+  "Knights Plaza I": [
+   2007,
+   null,
+   {
+    "look": "plaza",
+    "levels": 2
+   }
+  ],
+  "Parking Garage E": [
+   2007,
+   null,
+   {
+    "levels": 5,
+    "look": "garage_towers"
+   }
+  ],
+  "Parking Garage F": [
+   2007,
+   null,
+   {
+    "levels": 5,
+    "look": "garage_towers"
+   }
+  ],
+  "Parking Garage G": [
+   2007,
+   null,
+   {
+    "levels": 5,
+    "look": "garage_towers"
+   }
+  ],
+  "Libra Garage": [
+   2013,
+   null,
+   {
+    "levels": 5,
+    "look": "garage_towers"
+   }
+  ],
+  "Northview": [
+   2019,
+   null,
+   {
+    "look": "modern",
+    "levels": 5
+   }
+  ],
+  "Plaza on University": [
+   2007,
+   null,
+   {
+    "look": "offcampus"
+   }
+  ],
+  "The Celeste Hotel, Orlando, a Tribute Portfolio Hotel": [
+   2022,
+   null,
+   {
+    "look": "modern",
+    "levels": 5
+   }
+  ],
+  "La Quinta Inn & Suites Orlando UCF": [
+   2000,
+   null,
+   {
+    "look": "offcampus",
+    "levels": 4
+   }
+  ],
+  "Research I": [
+   null,
+   null,
+   {
+    "look": "metalpanel",
+    "levels": 4
+   }
+  ]
+ }
+}

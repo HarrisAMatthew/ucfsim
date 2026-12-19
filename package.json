@@ -1,0 +1,19 @@
+{
+  "name": "charge-on-ucf",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "dev": "python3 -m http.server 8080",
+    "build": "node tools/build.mjs",
+    "bake": "sh tools/bake.sh"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.180.0"
+  },
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Charge On — walk UCF</title>
+<meta name="claude:search" content="A walkable 3D game of a university campus in Central Florida at 1:1 scale, built in the browser with low-poly buildings, live oaks and palms. Players walk and sprint, ride a campus shuttle around the ring road, fast-travel to landmarks, switch between afternoon, golden hour, storm and night moods, and collect rubber ducks from a reflecting pond. Like an open-world campus simulator or exploration game.">
+<meta name="theme-color" content="#15120D">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2215%22 fill=%22%2315120D%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%229%22 fill=%22%23FFC904%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a sunny game-day afternoon on campus, playful but tidy.
+   IDEA: a game-day program in Knights black and gold laid over the live campus.
+   PICTURE: the 3D campus itself, always full-bleed; the UI is thin and gets out of the way.
+   COLOUR and TYPE: warm black panels, cream text by opacity, UCF gold accent; Archivo throughout.
+   LAYOUT: title bottom-left over a flyover; HUD in the corners, respecting safe areas. */
+:root{--ink:#FFF8E8;--panel:rgba(21,18,13,.84);--gold:#FFC904;--line:rgba(255,248,232,.14);--sa-t:env(safe-area-inset-top,0px);--sa-r:env(safe-area-inset-right,0px);--sa-b:env(safe-area-inset-bottom,0px);--sa-l:env(safe-area-inset-left,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#15120D;color:var(--ink);font:15px/1.45 Archivo,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="title">
+<canvas id="c"></canvas>
+
+<style>
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(28px + var(--sa-t)) calc(32px + var(--sa-r)) calc(36px + var(--sa-b)) calc(36px + var(--sa-l));background:linear-gradient(15deg,rgba(21,18,13,.92) 0%,rgba(21,18,13,.55) 38%,rgba(21,18,13,0) 70%);transition:opacity .6s}
+body:not(.title) #title{opacity:0;pointer-events:none}
+#title .k{font-weight:600;font-size:13px;opacity:.7;letter-spacing:.02em}
+#title h1{margin:.1em 0 .15em;font-weight:800;font-size:clamp(56px,10vw,128px);line-height:.92;letter-spacing:-.035em;color:var(--gold);text-wrap:balance}
+#title p{margin:0 0 22px;max-width:30em;font-size:17px;opacity:.82}
+#menu{display:flex;gap:10px;flex-wrap:wrap}
+.btn{min-height:48px;padding:0 22px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:600;font-size:16px;backdrop-filter:blur(8px)}
+.btn.go{background:var(--gold);color:#15120D;border-color:var(--gold);font-weight:800;padding:0 30px}
+.btn:disabled{opacity:.4;cursor:default}
+#load{margin:18px 0 0;max-width:420px}
+#bar{height:4px;border-radius:2px;background:rgba(255,248,232,.15);overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .25s}
+#status{margin-top:8px;font-size:13px;opacity:.65}
+#status.err{opacity:1;color:#FFB4A0}
+.fine{position:fixed;right:calc(14px + var(--sa-r));bottom:calc(10px + var(--sa-b));font-size:11.5px;opacity:.6;text-align:right;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+</style>
+<section id="title" aria-label="Title">
+  <div class="k">University of Central Florida · Orlando · unofficial fan build</div>
+  <h1>Charge On</h1>
+  <p>Walk the whole UCF Main Campus at 1:1, from the Reflecting Pond to the Bounce House. Splash for ducks, ride the shuttle round Gemini, and watch a Florida storm roll in.</p>
+  <div id="menu">
+    <button class="btn go" id="play" disabled>Loading…</button>
+    <button class="btn" id="tTravel" disabled>Fast travel</button>
+    <button class="btn" id="tSettings">Settings</button>
+  </div>
+  <div id="load"><div id="bar"><i></i></div><div id="status">Fetching the campus…</div></div>
+</section>
+
+<style>
+.hud{position:fixed;pointer-events:none;opacity:1;transition:opacity .4s}
+body.title .hud{opacity:0}
+#tl{top:calc(14px + var(--sa-t));left:calc(14px + var(--sa-l));display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+#where{background:var(--panel);border:1px solid var(--line);padding:7px 14px;border-radius:999px;font-weight:600;font-size:14px;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#moods{display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap}
+#moods button{min-height:34px;padding:0 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13px;font-weight:600;opacity:.78}
+#moods button.on{background:var(--gold);color:#15120D;border-color:var(--gold);opacity:1}
+#tr{top:calc(14px + var(--sa-t));right:calc(14px + var(--sa-r));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#mini{width:180px;height:180px;border-radius:50%;border:3px solid rgba(21,18,13,.85);box-shadow:0 4px 18px rgba(0,0,0,.25);pointer-events:auto;cursor:pointer}
+#ducks{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 10px;font-weight:800;font-size:16px;display:flex;align-items:center;gap:7px}
+#ducks small{opacity:.55;font-weight:600;font-size:13px}
+.duck{display:inline-block;width:18px;height:14px;background:#FFD21F;border-radius:50% 60% 45% 50%;position:relative}
+.duck::after{content:"";position:absolute;right:-4px;top:-5px;width:9px;height:9px;border-radius:50%;background:#FFD21F}
+#banner{top:calc(18% + var(--sa-t));left:50%;transform:translateX(-50%);text-align:center;opacity:0}
+#banner b{display:block;font-weight:800;font-size:clamp(30px,5vw,54px);letter-spacing:-.02em;line-height:1;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+#banner span{display:block;margin-top:6px;font-size:13px;font-weight:600;opacity:.8;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#banner b::after{content:"";display:block;width:48px;height:3px;background:var(--gold);margin:12px auto 0;border-radius:2px}
+#banner.on{animation:ban 3.2s ease forwards}
+@keyframes ban{0%{opacity:0;transform:translate(-50%,8px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0}}
+#toast{top:calc(28% + var(--sa-t));left:50%;transform:translate(-50%,10px);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 18px;max-width:min(440px,86vw);text-align:center;font-size:15px;opacity:0;transition:opacity .25s,transform .25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast b{color:var(--gold)}
+#prompt{bottom:calc(72px + var(--sa-b));left:50%;transform:translateX(-50%);background:var(--panel);border-radius:999px;padding:7px 16px;font-weight:600;opacity:0;transition:opacity .2s}
+#prompt.on{opacity:1}
+kbd{display:inline-block;min-width:22px;padding:1px 6px;margin-right:6px;border-radius:6px;background:var(--gold);color:#15120D;font:800 13px Archivo,sans-serif;text-align:center}
+#hints{left:calc(16px + var(--sa-l));bottom:calc(14px + var(--sa-b));font-size:12px;opacity:.7;transition:opacity 1.5s;text-shadow:0 1px 3px rgba(0,0,0,.6);line-height:1.7}
+#hints kbd{background:rgba(21,18,13,.7);color:var(--ink);font-weight:600;font-size:11px;margin-right:3px}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;padding:4px 10px;border-radius:999px;background:rgba(21,18,13,.72);font-weight:600;font-size:13px;white-space:nowrap;opacity:0;transition:opacity .3s;border-bottom:2px solid var(--gold)}
+.lbl.minor{font-size:11.5px;font-weight:400;border-bottom-color:transparent;background:rgba(21,18,13,.55)}
+body.title #labels{display:none}
+body.hintsoff #hints{opacity:0}
+#fade{position:fixed;inset:0;background:#15120D;opacity:0;pointer-events:none;transition:opacity .35s}
+#fade.on{opacity:1}
+body.warn canvas#c{animation:shake .5s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,0)}}
+@media (max-width:600px){#mini{width:124px;height:124px}#moods button{min-height:30px;padding:0 9px;font-size:12px}#hints{display:none}#where{font-size:13px}}
+</style>
+<div id="labels"></div>
+<div class="hud" id="tl"><div id="where">UCF Main Campus</div><div id="moods"></div></div>
+<div class="hud" id="tr"><canvas id="mini" width="360" height="360" title="Open map (M)"></canvas><div id="ducks"></div></div>
+<div class="hud" id="banner"><b></b><span></span></div>
+<div class="hud" id="toast"></div>
+<div class="hud" id="prompt"></div>
+<div class="hud" id="hints"><kbd>WASD</kbd>move <kbd>Shift</kbd>sprint <kbd>Space</kbd>jump <kbd>E</kbd>shuttle <kbd>F</kbd>travel <kbd>M</kbd>map <kbd>N</kbd>names <kbd>1-4</kbd>mood <kbd>Esc</kbd>menu</div>
+<div class="fine" id="credit">Unofficial fan project · not affiliated with UCF</div>
+
+<style>
+#touch{position:fixed;inset:0;display:none;pointer-events:none}
+body.touch:not(.title):not(.panel) #touch{display:block}
+#stickZone{position:absolute;left:0;bottom:0;width:50%;height:60%;pointer-events:auto}
+#stick{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,248,232,.35);background:rgba(21,18,13,.25);display:none}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,248,232,.85)}
+#tbtns{position:absolute;right:calc(14px + var(--sa-r));bottom:calc(18px + var(--sa-b));display:grid;grid-template-columns:repeat(2,64px);gap:12px;pointer-events:auto}
+#tbtns button{width:64px;height:64px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:12px}
+#tbtns button.hot{background:var(--gold);color:#15120D}
+#tbtns button.held{background:rgba(255,201,4,.35)}
+#tmenu{position:absolute;top:calc(14px + var(--sa-t));left:50%;transform:translateX(-50%);pointer-events:auto;display:flex;gap:8px}
+#tmenu button{min-height:40px;padding:0 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:600;font-size:13px}
+body.touch #moods{display:none}
+</style>
+<div id="touch">
+  <div id="stickZone"><div id="stick"><i></i></div></div>
+  <div id="tmenu"><button id="tmMood">Mood</button><button id="tmTravel">Travel</button><button id="tmMenu">Menu</button></div>
+  <div id="tbtns"><button id="actBtn">Ride</button><button id="mapBtn">Map</button><button id="sprintBtn">Sprint</button><button id="jumpBtn">Jump</button></div>
+</div>
+
+<style>
+.panelBox{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:calc(18px + var(--sa-t)) 18px calc(18px + var(--sa-b));background:rgba(10,8,6,.45);z-index:5}
+body.travel #travel,body.map #map,body.settings #settings,body.pause #pause{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(520px,100%);max-height:100%;overflow:auto;backdrop-filter:blur(10px)}
+.card h2{margin:0 0 4px;font-weight:800;font-size:28px;letter-spacing:-.02em}
+.card .sub{margin:0 0 16px;opacity:.65;font-size:14px}
+#travelList{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+#travelList button{text-align:left;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,248,232,.05);font-weight:600}
+#travelList button:hover{border-color:var(--gold)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{min-height:38px;padding:0 12px;border-radius:9px;border:1px solid var(--line);font-size:14px;font-weight:600;opacity:.75}
+.seg button.on{background:var(--gold);color:#15120D;opacity:1;border-color:var(--gold)}
+input[type=range]{width:160px;accent-color:var(--gold)}
+.close{margin-top:16px;display:flex;justify-content:flex-end;gap:8px}
+#map .card{width:min(980px,100%);height:100%;display:flex;flex-direction:column}
+#fullmap{flex:1;min-height:0;width:100%;object-fit:contain;border-radius:10px;cursor:pointer;background:#9BA36D}
+.ctl{font-size:13.5px;opacity:.75;line-height:1.9;margin:10px 0 0}
+</style>
+<div class="panelBox" id="travel"><div class="card"><h2>Fast travel</h2><p class="sub">Pick a landmark. You'll land facing it.</p><div id="travelList"></div><div class="close"><button class="btn" data-close>Back</button></div></div></div>
+<div class="panelBox" id="map"><div class="card"><h2>Campus map</h2><p class="sub">Gold pins are landmarks. Click one to travel there.</p><canvas id="fullmap"></canvas><div class="close"><button class="btn" data-close>Close</button></div></div></div>
+<div class="panelBox" id="settings"><div class="card"><h2>Settings</h2><p class="sub">Saved in this browser.</p>
+  <div class="row"><span>Quality</span><div class="seg" id="qSeg"><button data-q="auto">Auto</button><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button></div></div>
+  <div class="row"><span>Look sensitivity</span><input type="range" id="sens" min="0.4" max="2.5" step="0.1" value="1"></div>
+  <div class="row"><span>Building names</span><div class="seg" id="nSeg"><button data-n="1">On</button><button data-n="0">Off</button></div></div>
+  <div class="row"><span>Mood</span><div class="seg" id="mSeg"></div></div>
+  <p class="ctl">Desktop: click the view to look around · WASD move · Shift sprint · Space jump · E board or leave the shuttle · F fast travel · M map · N names · 1–4 moods.<br>Phone: left thumb moves (push past the rim to sprint), right thumb looks.</p>
+  <div class="close"><button class="btn" data-close>Done</button></div></div></div>
+<div class="panelBox" id="pause"><div class="card"><h2>Paused</h2><p class="sub" id="pauseSub">Charge On.</p>
+  <div style="display:grid;gap:8px"><button class="btn go" data-close>Resume</button><button class="btn" id="pTravel">Fast travel</button><button class="btn" id="pSettings">Settings</button><button class="btn" id="pDucks">Restock the ducks</button><button class="btn" id="pTitle">Title screen</button></div></div></div>
+<div id="fade"></div>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js"}}</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
