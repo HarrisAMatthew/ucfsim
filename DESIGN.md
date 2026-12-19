@@ -164,3 +164,13 @@ Vercel (static). `vercel.json` sets cache headers.
 - **Paver field (pass 11f)**: the field is rasterised. The bed-square hull is filled with pavers, covering the short walk stubs inside it. Long main walks are cut out as clean corridors with rounded ends, so they meet the brick smoothly with no overlap. Pieces cut off beyond them are dropped by a flood fill from the beds, and the memorial plaza is left clear.
 - **Paver field (pass 11g)**: main walks that run along the field edge (within 6 m of it and parallel to it) stay on top as grey paths on the left, right and bottom. The brick fills only the area inside them.
 - **Paver field (pass 11h)**: only the side walks parallel to the mall stay grey on top. The walks along the memorial side are brick again.
+- **Pass 12 – HS1 coffee shop, Memory Mall trees, Health Sciences II + courtyard**:
+  - The coffee shop pavilion and its pergola patio sit entirely inside the HS1 footprint (HS1 is cut back 12.5 m at its west end), so the walk beside it stays clear.
+  - Memory Mall trees are planted only along the long sides of the lawn panels. Edges across the mall (the middle cross walks) get none.
+  - Health Sciences II (`healthSciences2`): three-storey brick building matching HS1, with cream base, string courses and parapet; cream quoin blocks on the sharp corners; two rounded cream stair bays from the outline arcs; and a cream end block toward the mall with a tall glass bay, an entry canopy and two round red louvered vents (`_louver`).
+  - Courtyard (`hsCourtyard`): built in a frame along HS1's courtyard wall.
+    - HS2 side: an arcade of cream piers with a lintel, black benches and glazed doors.
+    - HS1 side: doors with cream surrounds and a red louver.
+    - Sculpture garden: an oval lawn ringed by lilies, dark cannas and flowers, with crape myrtles, shrubs at the far end, and a stainless swirl sculpture on a plinth with a sign.
+    - A hedged live-oak planter with black benches.
+    - Grey lamp poles.
