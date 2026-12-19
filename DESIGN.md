@@ -1,4 +1,4 @@
-# Charge On — a walkable UCF (unofficial)
+# KnightSim — UCF Campus Simulator (unofficial)
 
 ## Campus and bounds
 University of Central Florida, Main Campus, Orlando FL. Full Gemini Blvd ring and central core, north to NorthView
@@ -190,3 +190,9 @@ Vercel (static). `vercel.json` sets cache headers.
     - Glass stair tower on the SE face by the curved SW end, and a two-storey brick-framed glass portal with a canopy in the curve.
     - A cream stone entry bay with a full-height curtain wall in the NW face's recess, and stone corner piers.
     - A pale roof with a band of solar panels. No lettering.
+- **Pass 14 – courtyard colonnades, rename, README**:
+  - Both courtyard covered walkways are now open colonnades on the court side too, with the same square cream columns as the outer side.
+    - The columns are kept off the walks that pass through.
+    - The tiles sit on the lintel.
+  - The project is renamed KnightSim — UCF Campus Simulator (title screen, page title, package name).
+  - The README is rewritten with in-game aerial renders in `docs/screenshots/`.

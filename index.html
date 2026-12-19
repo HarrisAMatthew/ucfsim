@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Charge On — walk UCF</title>
+<title>KnightSim — UCF Campus Simulator</title>
 <meta name="claude:search" content="A walkable 3D game of a university campus in Central Florida at 1:1 scale, built in the browser with low-poly buildings, live oaks and palms. Players walk and sprint, ride a campus shuttle around the ring road, fast-travel to landmarks, switch between afternoon, golden hour, storm and night moods, and collect rubber ducks from a reflecting pond. Like an open-world campus simulator or exploration game.">
 <meta name="theme-color" content="#15120D">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2215%22 fill=%22%2315120D%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%229%22 fill=%22%23FFC904%22/%3E%3C/svg%3E">
@@ -45,8 +45,8 @@ body:not(.title) #title{opacity:0;pointer-events:none}
 .fine{position:fixed;right:calc(14px + var(--sa-r));bottom:calc(10px + var(--sa-b));font-size:11.5px;opacity:.6;text-align:right;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 </style>
 <section id="title" aria-label="Title">
-  <div class="k">University of Central Florida · Orlando · unofficial fan build</div>
-  <h1>Charge On</h1>
+  <div class="k">UCF Campus Simulator · Orlando · unofficial fan build</div>
+  <h1>KnightSim</h1>
   <p>Walk the whole UCF Main Campus at 1:1, from the Reflecting Pond to the Bounce House. Splash for ducks, ride the shuttle round Gemini, and watch a Florida storm roll in.</p>
   <div id="menu">
     <button class="btn go" id="play" disabled>Loading…</button>
@@ -152,7 +152,7 @@ input[type=range]{width:160px;accent-color:var(--gold)}
   <div class="row"><span>Mood</span><div class="seg" id="mSeg"></div></div>
   <p class="ctl">Desktop: click the view to look around · WASD move · Shift sprint · Space jump · E board or leave the shuttle · F fast travel · M map · N names · 1–4 moods.<br>Phone: left thumb moves (push past the rim to sprint), right thumb looks.</p>
   <div class="close"><button class="btn" data-close>Done</button></div></div></div>
-<div class="panelBox" id="pause"><div class="card"><h2>Paused</h2><p class="sub" id="pauseSub">Charge On.</p>
+<div class="panelBox" id="pause"><div class="card"><h2>Paused</h2><p class="sub" id="pauseSub">KnightSim. Charge On.</p>
   <div style="display:grid;gap:8px"><button class="btn go" data-close>Resume</button><button class="btn" id="pTravel">Fast travel</button><button class="btn" id="pSettings">Settings</button><button class="btn" id="pDucks">Restock the ducks</button><button class="btn" id="pTitle">Title screen</button></div></div></div>
 <div id="fade"></div>
 

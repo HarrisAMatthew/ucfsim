@@ -1012,12 +1012,14 @@ export class Landmarks {
       const opens = []; for (const rd of W.data.R) { if (rd.k !== 'walk') continue; for (let i = 0; i + 3 < rd.p.length; i += 2) {
         const p = [rd.p[i] / 10, rd.p[i + 1] / 10], q = [rd.p[i + 2] / 10, rd.p[i + 3] / 10]; const toAB = ([x, z]) => { const [ox, oz] = F.P(0, 0), dx = x - ox, dz = z - oz; return [dx * F.ux + dz * F.uz, dx * F.vx + dz * F.vz]; };
         const [a1, b1] = toAB(p), [a2, b2] = toAB(q); if ((a1 - aIn) * (a2 - aIn) > 0 || Math.abs(a2 - a1) < 1) continue; const b = b1 + (b2 - b1) * (aIn - a1) / (a2 - a1); if (b > 0.5 && b < Wd - 0.5) opens.push(b); } }
-      const hw = 2.0, segs = []; let b0 = 0; for (const o of opens.sort((x, y) => x - y)) { if (o - hw > b0 + 0.3) segs.push([b0, o - hw]); b0 = Math.max(b0, o + hw); } if (Wd > b0 + 0.3) segs.push([b0, Wd]);
-      for (const [s0, s1] of segs) { F.box(0.5, HL, s1 - s0, aIn - sgn * 0.25, (s0 + s1) / 2, HL / 2, cream, { fh: HL, style: 1 }); F.solid(Math.min(aIn, aIn - sgn * 0.5), Math.max(aIn, aIn - sgn * 0.5), s0, s1, HL);
-        for (let b = s0 + 1.6; b < s1 - 1.0; b += 3.2) F.box(0.05, 0.42, 0.42, aIn - sgn * 0.52, b, 3.3, tile); }
+      // the court side is a colonnade too (square cream columns under a tiled lintel), matching the outer side
+      // column spots: evenly spaced, kept off the walks that pass through
+      const cols = []; for (let b = 0.5; b <= Wd - 0.4; b += (Wd - 0.9) / 5) if (!opens.some(o => Math.abs(o - b) < 2.0)) cols.push(b);
+      for (const o of opens) for (const b of [o - 2.1, o + 2.1]) if (b > 0.4 && b < Wd - 0.4 && !cols.some(c => Math.abs(c - b) < 1.2)) cols.push(b);
+      for (const b of cols) { F.box(0.8, HL - 0.8, 0.8, aIn - sgn * 0.4, b, (HL - 0.8) / 2, cream); F.solid(Math.min(aIn, aIn - sgn * 0.8), Math.max(aIn, aIn - sgn * 0.8), b - 0.4, b + 0.4, HL); }
+      for (let b = 2.0; b < Wd - 1.0; b += 3.4) F.box(0.05, 0.42, 0.42, aIn - sgn * 0.82, b, HL - 0.6, tile);
       F.box(dep + 0.4, 0.8, Wd, am, Wd / 2, HL - 0.4, cream); F.box(dep + 0.7, 0.12, Wd + 0.3, am, Wd / 2, HL + 0.4, col('#D4CCBA'));
-      for (let b = 1.0; b <= Wd - 0.9; b += (Wd - 1.9) / 4) { F.box(0.8, HL - 0.8, 0.8, aOut - sgn * 0.4, b, (HL - 0.8) / 2, cream); F.solid(aOut - 0.8 * (sgn > 0 ? 1 : 0), aOut + 0.8 * (sgn > 0 ? 0 : 1), b - 0.4, b + 0.4, HL); }
-      for (const o of opens) F.box(0.25, 0.35, 0.8, aIn - sgn * 0.3, o + 2.6, 3.0, col('#DADAD6'));
+      for (const b of cols) { F.box(0.8, HL - 0.8, 0.8, aOut - sgn * 0.4, b, (HL - 0.8) / 2, cream); F.solid(aOut - 0.8 * (sgn > 0 ? 1 : 0), aOut + 0.8 * (sgn > 0 ? 0 : 1), b - 0.4, b + 0.4, HL); }
     };
     link(F1, 45.3, 41.6, 18.3); link(F2, 23.3, 27.0, 18.8);
     // concave cream bays facing the plaza: HS1 and HS2 curve in toward each other
