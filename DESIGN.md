@@ -174,3 +174,19 @@ Vercel (static). `vercel.json` sets cache headers.
     - Sculpture garden: an oval lawn ringed by lilies, dark cannas and flowers, with crape myrtles, shrubs at the far end, and a stainless swirl sculpture on a plinth with a sign.
     - A hedged live-oak planter with black benches.
     - Grey lamp poles.
+- **Pass 13 – HS courtyard reworked, HS2 arcade + glass tower, SPRK**:
+  - The courtyard is a bent court with a round central plaza, worked out from the outline: both buildings' outline arcs there are concave.
+    - The plaza has concave cream bays on HS1 and HS2: gridded windows and four glass door pairs. It also has a hedged live-oak planter, black benches, disc-topped lamps and a directory sign.
+    - NW arm (toward Memory Mall): HS1 ground-floor arcade with benches; HS2 brick over a cream band with red tiles and stacked round red louvers. Its bed is a hedged shrub garden with a tangled steel-ribbon sculpture.
+    - SE arm (toward Engineering): the same HS1 arcade and HS2 band. Its bed is the swirl sculpture with an oval lawn, lilies, cannas and crape myrtles.
+    - Each arm ends in a one-storey cream covered walkway (`link`): a solid red-tiled wall toward the court with openings where walks cross (found from the OSM walks), and piers on the outer side. It carries the walk that continues under HS2.
+  - HS2 (`healthSciences2`):
+    - Its outer edges are pulled in 3.4 m at ground level (`insetEdges`), so the upper floors stand on cream piers over a recessed arcade. The OSM walks at both court ends now pass under it instead of into a wall.
+    - Round glass stair tower at the east corner over a columned porch, with the bronze name on the brick beside it.
+    - The end toward the mall has a cream centre block with an oculus.
+    - Upper-floor solids start at the arcade ceiling.
+  - SPRK (`sprk`, the former Global UCF building, 2016):
+    - Brick with cast-stone bands and dark metal sunshade fins.
+    - Glass stair tower on the SE face by the curved SW end, and a two-storey brick-framed glass portal with a canopy in the curve.
+    - A cream stone entry bay with a full-height curtain wall in the NW face's recess, and stone corner piers.
+    - A pale roof with a band of solar panels. No lettering.

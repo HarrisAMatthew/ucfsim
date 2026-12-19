@@ -104,6 +104,15 @@ function edgeFacing(r, dx, dz, minLen = 8, clear = null) {
   return best;
 }
 // Matrix placing a part at (x, y, z) turned to face outward normal (nx, nz) (local +z = outward).
+// Pull selected edges of a ring inward: d[i] is the inset of the edge from r[i] to r[i+1] (0 = unchanged)
+function insetEdges(r, d) {
+  let A = 0; for (let i = 0; i < r.length; i++) { const [x1, z1] = r[i], [x2, z2] = r[(i + 1) % r.length]; A += x1 * z2 - x2 * z1; }
+  const sg = A > 0 ? 1 : -1, n = r.length, L = [];
+  for (let i = 0; i < n; i++) { const [x1, z1] = r[i], [x2, z2] = r[(i + 1) % n], l = Math.hypot(x2 - x1, z2 - z1) || 1, tx = (x2 - x1) / l, tz = (z2 - z1) / l, nx = -tz * sg, nz = tx * sg; L.push({ px: x1 + nx * d[i], pz: z1 + nz * d[i], tx, tz }); }
+  return r.map((p, i) => { const a = L[(i + n - 1) % n], b = L[i], den = a.tx * b.tz - a.tz * b.tx;
+    if (Math.abs(den) < 1e-3) return [b.px, b.pz];
+    const t = ((b.px - a.px) * b.tz - (b.pz - a.pz) * b.tx) / den; return [a.px + a.tx * t, a.pz + a.tz * t]; });
+}
 const faceM = (x, y, z, nx, nz) => new THREE.Matrix4().makeRotationY(Math.atan2(nx, nz)).setPosition(x, y, z);
 
 // Translucent barrel-vault skylight along axis F from u0 to u1, width w, springing at y.
@@ -276,6 +285,7 @@ export class Landmarks {
     this.hsCafe();
     this.healthSciences2([363, -393]);
     this.hsCourtyard();
+    this.sprk([391, -549]);
     this.memoryMall([pc[0] + 310, pc[1] - 570]);
     this.arena([pc[0] + 456, pc[1] - 862]);
     this.stadium([pc[0] + 902, pc[1] - 943]);
@@ -882,50 +892,75 @@ export class Landmarks {
   }
 
   // ---------- Health Sciences II ----------
-  // Aerials + photos: three storeys like HS1, dark red-brown brick with cream base, string courses and parapet,
-  // cream quoin blocks at the corners, two rounded cream stair bays, a cream end block with a tall glass bay
-  // facing Memory Mall, round red louvered vents. Along the courtyard it has a ground-floor arcade of cream
-  // piers with benches against the wall.
+  // Street views + aerials: three storeys like HS1, dark red-brown brick with cream base, string courses and
+  // parapet, cream quoin blocks on the corners. On every outside face the upper floors stand on cream piers over a
+  // ground-floor arcade of recessed brick bays with dark doors. The walks pass under it at both ends of the courtyard.
+  // At the east corner a tall round glass stair tower rises over an open, columned entrance porch, with the name in
+  // bronze letters on the brick beside it. The end toward Memory Mall has a cream centre block with a round window.
   healthSciences2(c) {
     const L = this._place('Health Sciences II', /^health sciences ii$/i, [c[0], c[1], 0, 'fixed'], 60);
     if (!L.hit) { this.list.pop(); this.group.remove(L.g); return; }
     const k = new Kit(), loc = (pts) => pts.map(([x, z]) => [x - L.cx, z - L.cz]), r = loc(L.hit.ring);
-    const brick = col('#6E3A2E'), cream = col('#E3DCCB'), glass = col('#2E3E48'), red = col('#B5473A');
+    const brick = col('#6E3A2E'), cream = col('#E3DCCB'), glass = col('#2E3E48'), white = col('#EDEDEA');
     const H = 14.2, fh = 4.4;
-    k.prism(r, 0, H, brick, { fh, style: 11 });
-    k.prism(offsetRing(r, 0.08), 0, 1.0, cream); k.prism(offsetRing(r, 0.08), fh - 0.2, fh + 0.5, cream); k.prism(offsetRing(r, 0.08), 2 * fh - 0.1, 2 * fh + 0.3, cream);
+    const known = Math.abs(L.hit.cx - 363) < 15 && Math.abs(L.hit.cz + 393) < 15;
+    // ground-floor arcade: outer edges are pulled in, the floors above stand on cream piers
+    const near = (p, q) => Math.hypot(p[0] + L.cx - q[0], p[1] + L.cz - q[1]) < 0.6;
+    const outerStarts = [[351.5, -430.5], [365.8, -347.8], [388.5, -354.5], [377.8, -390.7], [379.9, -391.7], [381.4, -393.5], [382.0, -395.7], [381.4, -398.1], [378.0, -400.6], [374.1, -400.1]];
+    const dIn = r.map((p) => known && outerStarts.some(q => near(p, q)) ? 3.4 : 0);
+    const gr = known ? insetEdges(r, dIn) : r;
+    k.prism(gr, 0, fh, col('#5E3127'), { fh, style: 11 });
+    k.prism(r, fh, H, brick, { fh, style: 11 });
+    k.prism(offsetRing(r, 0.08), fh - 0.25, fh + 0.5, cream);     // soffit + band
+    k.prism(offsetRing(r, 0.08), 2 * fh - 0.1, 2 * fh + 0.3, cream);
     k.prism(offsetRing(r, 0.2), H - 1.6, H + 0.4, cream); k.prism(offsetRing(r, -0.3), H + 0.4, H + 0.46, col('#E4E3DE'));
-    L.solid(r, H + 0.4);
+    k.prism(offsetRing(gr, 0.06), 0, 0.9, cream);
+    L.solid(gr, H + 0.4); L.solid(r, H + 0.4, fh - 0.3);
+    let sg = 0; for (let i = 0; i < r.length; i++) { const [x1, z1] = r[i], [x2, z2] = r[(i + 1) % r.length]; sg += x1 * z2 - x2 * z1; } sg = sg > 0 ? 1 : -1;
+    // arcade piers along the original line of the pulled-in edges
+    for (let i = 0; i < r.length; i++) { if (!dIn[i]) continue;
+      const [x1, z1] = r[i], [x2, z2] = r[(i + 1) % r.length], len = Math.hypot(x2 - x1, z2 - z1); if (len < 6) continue;
+      const tx = (x2 - x1) / len, tz = (z2 - z1) / len, nx = -tz * sg, nz = tx * sg;   // inward
+      const n = Math.max(1, Math.round(len / 4.3)), ry = Math.atan2(-tz, tx);
+      for (let j = 0; j <= n; j++) { const t = 0.5 + (len - 1) * j / n, x = x1 + tx * t + nx * 0.55, z = z1 + tz * t + nz * 0.55;
+        k.box(1.0, fh, 1.0, x, 0, z, cream, null, ry); L.solid(L.rect(1.0, 1.0).map(([a, b]) => [x + a * tx - b * tz, z + a * tz + b * tx]), fh); }
+      for (let j = 0; j < n; j++) { if (j % 3 !== 1 || len < 30) continue;   // doors only on the long outer faces, the end underpasses stay clear
+        const t = 0.5 + (len - 1) * (j + 0.5) / n, x = x1 + tx * t + nx * (dIn[i] - 0.04), z = z1 + tz * t + nz * (dIn[i] - 0.04);
+        k.geo(new THREE.BoxGeometry(1.1, 2.3, 0.08), col('#2C2A28'), faceM(x, 1.15, z, -nx, -nz)); }
+    }
     // cream quoin blocks on the sharp corners
     for (let i = 0; i < r.length; i++) {
       const p0 = r[(i + r.length - 1) % r.length], p1 = r[i], p2 = r[(i + 1) % r.length];
       const l1 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), l2 = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]); if (l1 < 8 || l2 < 8) continue;
       const c1 = ((p1[0] - p0[0]) * (p2[0] - p1[0]) + (p1[1] - p0[1]) * (p2[1] - p1[1])) / (l1 * l2); if (c1 > 0.5) continue;
       const ry = Math.atan2(-(p2[1] - p1[1]), p2[0] - p1[0]);
-      k.box(2.6, H + 1.0, 2.6, p1[0], 0, p1[1], cream, { fh, style: 1 }, ry); k.box(2.9, 0.3, 2.9, p1[0], H + 1.0, p1[1], col('#D4CCBA'), null, ry);
+      k.box(2.6, H + 1.0 - fh, 2.6, p1[0], fh, p1[1], cream, { fh, style: 1 }, ry); k.box(2.9, 0.3, 2.9, p1[0], H + 1.0, p1[1], col('#D4CCBA'), null, ry);
     }
-    const known = Math.abs(L.hit.cx - 363) < 15 && Math.abs(L.hit.cz + 393) < 15;
     if (known) {
-      // rounded cream stair bays (the two arcs in the outline)
-      for (const arc of [[[350.9, -390.2], [354.3, -388.4], [356.9, -384.9], [357.5, -381.9], [356.8, -378.1]], [[377.8, -390.7], [379.9, -391.7], [381.4, -393.5], [382.0, -395.7], [381.4, -398.1], [378.0, -400.6], [374.1, -400.1]]]) {
-        const q = loc(arc); k.prism(offsetRing(q, 0.25) || q, 0, H + 1.4, cream, { fh: 2.2, style: 1 }); k.prism(offsetRing(q, 0.45) || q, H + 1.3, H + 1.7, col('#D4CCBA'));
-        const [mx, mz] = centroid(q), mid = q[Math.floor(q.length / 2)], nl = Math.hypot(mid[0] - mx, mid[1] - mz) || 1, nx = (mid[0] - mx) / nl, nz = (mid[1] - mz) / nl;
-        k.geo(new THREE.BoxGeometry(1.0, H - 3, 0.1), glass, faceM(mid[0] + nx * 0.3, (H - 3) / 2 + 1.4, mid[1] + nz * 0.3, nx, nz), { fh: 2.2, style: 3, base: 1.4, top: H - 1.6 });
-      }
-      // cream end block toward Memory Mall with a tall glass bay
-      { const a = [351.5, -430.5], b = [331.7, -416.1], ex = b[0] - a[0], ez = b[1] - a[1], el = Math.hypot(ex, ez), tx = ex / el, tz = ez / el, nx = -tz, nz = tx;   // outward (north-west)
-        const q = loc([[a[0] + tx * 3, a[1] + tz * 3], [b[0] - tx * 3, b[1] - tz * 3], [b[0] - tx * 3 - nx * 6, b[1] - tz * 3 - nz * 6], [a[0] + tx * 3 - nx * 6, a[1] + tz * 3 - nz * 6]]);
-        k.prism(offsetRing(q, 0.3) || q, 0, H + 1.2, cream, { fh, style: 1 }); k.prism(offsetRing(q, 0.5) || q, H + 1.0, H + 1.5, col('#D4CCBA'));
+      // round glass stair tower over a columned porch (the convex arc at the east corner)
+      const [tcx, tcz] = loc([[377.0, -395.6]])[0], TR = 5.1, TH = H + 3.0;
+      k.cyl(TR, TR, TH - fh, tcx, fh, tcz, glass, 24, { fh: 2.2, style: 3 });
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; k.box(0.7, TH - fh, 0.7, tcx + Math.cos(a) * TR, fh, tcz + Math.sin(a) * TR, cream, null, -a); }
+      k.cyl(TR + 0.4, TR + 0.4, 1.4, tcx, fh - 0.4, tcz, cream, 24); k.cyl(TR + 0.5, TR + 0.5, 1.2, tcx, TH, tcz, cream, 24); k.cyl(TR + 0.7, TR + 0.7, 0.3, tcx, TH + 1.2, tcz, col('#D4CCBA'), 24);
+      for (const y of [fh + 3.2, fh + 6.4, fh + 9.6]) k.cyl(TR + 0.08, TR + 0.08, 0.2, tcx, y, tcz, white, 24);
+      k.cyl(TR - 3.0, TR - 3.0, fh - 0.4, tcx, 0, tcz, glass, 16, { fh: 3, style: 3 });
+      for (let i = 0; i < 5; i++) { const a = -1.0 + i * 0.5, x = tcx + Math.cos(a) * (TR - 0.3), z = tcz + Math.sin(a) * (TR - 0.3); k.cyl(0.45, 0.45, fh, x, 0, z, cream, 10); L.solid(L.circle(0.5, x, z, 8), fh); }
+      // the courtyard faces get no arcade (see hsCourtyard); the concave cream bay is drawn there too
+      // cream centre block with a round window on the end toward Memory Mall
+      { const a = [351.5, -430.5], b = [331.7, -416.1], ex = b[0] - a[0], ez = b[1] - a[1], el = Math.hypot(ex, ez), tx = ex / el, tz = ez / el, nx = -tz, nz = tx;
         const [mx, mz] = loc([[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]])[0];
-        k.geo(new THREE.BoxGeometry(7, H - 2.6, 0.14), glass, faceM(mx + nx * 0.4, (H - 2.6) / 2 + 1.0, mz + nz * 0.4, nx, nz), { fh: 2.2, style: 3, base: 1.0, top: H - 1.6 });
-        k.geo(new THREE.BoxGeometry(7.6, 0.3, 0.6), col('#F1F1EE'), faceM(mx + nx * 0.5, H - 1.45, mz + nz * 0.5, nx, nz));
-        k.geo(new THREE.BoxGeometry(4.5, 0.25, 2.4), col('#F1F1EE'), faceM(mx + nx * 1.4, 3.2, mz + nz * 1.4, nx, nz));   // entry canopy
-        // round red louvers either side of the glass bay
-        for (const sd of [-1, 1]) { const ox = mx + tx * sd * 6.5 + nx * 0.42, oz = mz + tz * sd * 6.5 + nz * 0.42; this._louver(k, ox, 9.0, oz, nx, nz, 1.2, red); }
-      }
+        k.geo(new THREE.BoxGeometry(7.5, H + 1.4 - fh, 1.0), cream, faceM(mx + nx * 0.2, fh + (H + 1.4 - fh) / 2, mz + nz * 0.2, nx, nz), { fh, style: 1, base: fh, top: H + 1.4 });
+        k.geo(new THREE.BoxGeometry(8.0, 0.35, 1.3), col('#D4CCBA'), faceM(mx + nx * 0.2, H + 1.55, mz + nz * 0.2, nx, nz));
+        k.geo(new THREE.CylinderGeometry(1.1, 1.1, 0.1, 24).rotateX(Math.PI / 2), glass, faceM(mx + nx * 0.72, H - 2.2, mz + nz * 0.72, nx, nz));
+        k.geo(new THREE.TorusGeometry(1.15, 0.1, 4, 24), white, faceM(mx + nx * 0.74, H - 2.2, mz + nz * 0.74, nx, nz));
+        k.geo(new THREE.BoxGeometry(2.3, 0.08, 0.06), white, faceM(mx + nx * 0.76, H - 2.2, mz + nz * 0.76, nx, nz)); k.geo(new THREE.BoxGeometry(0.08, 2.3, 0.06), white, faceM(mx + nx * 0.76, H - 2.2, mz + nz * 0.76, nx, nz)); }
+      // bronze name on the brick beside the tower (the long face to its south)
+      { const a = loc([[388.5, -354.5]])[0], b = loc([[377.8, -390.7]])[0], ex = b[0] - a[0], ez = b[1] - a[1], el = Math.hypot(ex, ez), tx = ex / el, tz = ez / el, nx = tz * sg, nz = -tx * sg;
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(10, 1.0), new THREE.MeshLambertMaterial({ map: textTexture('Health Sciences II', '#B7793E', '#6E3A2E', 1024, 100, '600 70px Georgia, serif') }));
+        const t = el - 11, x = a[0] + tx * t + nx * 0.06, z = a[1] + tz * t + nz * 0.06; sign.position.set(x, H - 2.4, z); sign.rotation.y = Math.atan2(nx, nz); L.g.add(sign); }
     }
     L.mesh = k.mesh(this.mat); L.label(offsetRing(r, 5));
-    L.travel(...(known ? loc([[318, -430]])[0] : [0, 40]), 0, 0);
+    L.travel(...(known ? loc([[405, -385]])[0] : [0, 40]), ...(known ? loc([[377, -395.6]])[0] : [0, 0]));
   }
 
   // round red louvered vent: a disc with horizontal slats, facing (nx, nz)
@@ -935,75 +970,177 @@ export class Landmarks {
   }
 
   // ---------- Courtyard between Health Sciences I and II ----------
-  // Street views: a long paved court between the two buildings, opening toward Memory Mall. Concrete walks run
-  // along both walls. HS2's side has a ground-floor arcade of cream piers with black benches inside. HS1's side is
-  // cream and brick with glazed doors and a round red louvered vent. In the middle, a sculpture garden: an oval of
-  // lawn inside beds of lilies, dark cannas and yellow and red flowers, two small crape myrtles, shrubs at the far end, and a
-  // stainless steel swirl sculpture on a concrete plinth with a small sign. Further in, a live oak in a hedged planter
-  // with black mesh benches along it. Plain grey lamp poles. (Frame: u along HS1's courtyard wall from its north tip,
-  // v across toward HS2.)
+  // Street views: the court bends round a central round plaza. The NW arm opens toward Memory Mall and the SE arm toward
+  // Engineering. Each arm is closed at its end by a one-storey cream covered walkway (solid cream wall with red tile
+  // accents toward the court, openings where the long walks pass), continuing the arcade under HS2. HS1's
+  // court faces have a ground-floor arcade of cream piers with black benches. HS2's are brick over a cream band with
+  // red tiles, with big round red louvered vents. At the plaza both buildings curve in: concave cream bays with tall
+  // gridded windows and glass door pairs. The plaza has a live oak in a hedged planter with black mesh benches and big
+  // disc-topped lamps. NW arm bed: hedged shrub garden with a tangled steel-ribbon sculpture. SE arm bed: oval lawn
+  // ringed by lilies and cannas, crape myrtles and a stainless swirl sculpture on a plinth.
   hsCourtyard() {
     const W = this.world, b1 = W.data.B.find(b => b.n === 'Health Sciences I'), b2 = W.data.B.find(b => b.n === 'Health Sciences II'); if (!b1 || !b2) return;
     if (Math.hypot(b1.p[0] / 10 - 292.4, b1.p[1] / 10 + 439.2) > 1) return;
-    const A0 = [292.4, -439.2], C0 = [332.4, -383.9], ul = Math.hypot(C0[0] - A0[0], C0[1] - A0[1]), Ux = (C0[0] - A0[0]) / ul, Uz = (C0[1] - A0[1]) / ul, Vx = Uz, Vz = -Ux;   // V points toward HS2
-    const P = (u, v) => [A0[0] + Ux * u + Vx * v, A0[1] + Uz * u + Vz * v], ry = Math.atan2(-Uz, Ux);
-    const k = new Kit(), cream = col('#E3DCCB'), blk = col('#1E2022'), steel = col('#C3C6C6'), grey = col('#A7ABAE');
-    const box = (w, h, d, u, v, y, c, f, rr = 0) => { const [x, z] = P(u, v); k.geo(new THREE.BoxGeometry(w, h, d), c, new THREE.Matrix4().makeRotationY(ry + rr).setPosition(x, y, z), f); };
-    const solidUV = (u0, u1, v0, v1, h) => W.addSolid([P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], h, null, 0);
-    const bench = (u, v, faceV) => {   // black mesh bench, back on the side away from faceV
-      box(1.8, 0.06, 0.6, u, v, 0.45, blk); box(1.8, 0.5, 0.05, u, v - faceV * 0.28, 0.72, blk);
-      for (const du of [-0.8, 0.8]) box(0.06, 0.45, 0.55, u + du, v, 0.22, blk);
-      solidUV(u - 0.9, u + 0.9, v - 0.3, v + 0.3, 0.75);
-    };
-    // HS2 arcade (its wall is at v ~18.3, u 42..74)
-    const VW = 18.3;
-    for (let u = 43.5; u <= 72.5; u += 4.15) { box(1.0, 4.6, 0.45, u, VW - 0.2, 2.3, cream, { fh: 4.6, style: 1 }); solidUV(u - 0.5, u + 0.5, VW - 0.45, VW, 4.6); }
-    box(30.2, 0.9, 0.5, 58, VW - 0.22, 4.15, cream);
-    box(29, 3.6, 0.06, 58, VW - 0.02, 1.8, col('#3A3C3E'));
-    for (let u = 45.6; u <= 70.5; u += 4.15) { if (Math.round((u - 45.6) / 4.15) % 2 === 0) { box(1.7, 2.5, 0.05, u, VW - 0.06, 1.25, col('#2B3944')); box(1.8, 0.08, 0.07, u, VW - 0.07, 2.52, col('#EDEDEA')); } else bench(u, VW - 0.75, -1); }
-    // HS1 face: glazed doors with cream surrounds, a round red louver
-    for (const u of [47.5, 66.5]) { box(3.0, 3.4, 0.35, u, 0.1, 1.7, cream); box(2.0, 2.8, 0.06, u, 0.3, 1.4, col('#2B3944')); for (const du of [-1, 0, 1]) box(0.07, 2.8, 0.08, u + du, 0.33, 1.4, col('#EDEDEA')); }
-    { const [x, z] = P(57, 0.12); this._louver(k, x, 7.2, z, Vx, Vz, 1.3, col('#B5473A')); }
-    // sculpture garden bed (u 45.3..70.9, v 3.8..14.4): planting ring around an oval lawn
+    const k = new Kit(), cream = col('#E3DCCB'), blk = col('#1E2022'), steel = col('#C3C6C6'), grey = col('#A7ABAE'), red = col('#B5473A'), tile = col('#A9473A');
     let seed = 7; const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const cu = 57.5, cv = 9.1, ea = 10.5, eb = 3.6;
-    { const [x, z] = P(cu, cv), oval = decal(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), '#79A648', 0.07, 2); oval.scale.set(ea, 1, eb); oval.position.x = x; oval.position.z = z; oval.rotation.y = ry; this.group.add(oval);
-      const bed = decal(new THREE.PlaneGeometry(24.8, 10).rotateX(-Math.PI / 2), '#4A3A2C', 0.065, 1); bed.position.x = P(58.1, 9.1)[0]; bed.position.z = P(58.1, 9.1)[1]; bed.rotation.y = ry; this.group.add(bed); }
-    const clumps = [];
-    for (let u = 46.2; u <= 70; u += 0.9) for (let v = 4.6; v <= 13.6; v += 0.9) {
-      const e = ((u - cu) / ea) ** 2 + ((v - cv) / eb) ** 2; if (e < 1.08) continue;
-      const kind = R(); const h = 0.5 + R() * 0.6, [x, z] = P(u + (R() - 0.5) * 0.5, v + (R() - 0.5) * 0.5);
-      if (u > 66.5) { clumps.push([x, z, 1.1 + R() * 0.5, 1.4 + R() * 0.6, '#2F5A2A']); continue; }   // shrubs at the far end
-      clumps.push([x, z, 0.45 + R() * 0.15, h, kind < 0.3 ? '#4A2430' : kind < 0.8 ? '#4F8A38' : '#5C7F34']);
-      if (R() < 0.18) k.geo(new THREE.ConeGeometry(0.12, 0.25, 5), col(R() < 0.6 ? '#E6C53A' : '#C8382B'), new THREE.Matrix4().makeTranslation(x, h + 0.1, z));
-    }
-    for (const [x, z, rr, h, c] of clumps) k.geo(new THREE.DodecahedronGeometry(1, 0), col(c), new THREE.Matrix4().makeTranslation(x, h * 0.45, z).multiply(new THREE.Matrix4().makeScale(rr, h * 0.55, rr)));
-    // crape myrtles: thin multi-stem trunks, light airy crowns
-    for (const [u, v] of [[48.5, 5.0], [49.5, 13.2], [63.5, 13.3]]) { const [x, z] = P(u, v);
-      for (let j = 0; j < 3; j++) { const a = j * 2.1 + u; k.geo(new THREE.CylinderGeometry(0.05, 0.08, 3.4, 5), col('#8E7A66'), new THREE.Matrix4().makeTranslation(x + Math.cos(a) * 0.18, 1.7, z + Math.sin(a) * 0.18).multiply(new THREE.Matrix4().makeRotationZ(Math.cos(a) * 0.12))); }
-      for (let j = 0; j < 4; j++) k.geo(new THREE.DodecahedronGeometry(0.9, 0), col(j % 2 ? '#6F9447' : '#5F873E'), new THREE.Matrix4().makeTranslation(x + Math.cos(j * 1.6) * 0.9, 3.6 + (j % 2) * 0.5, z + Math.sin(j * 1.6) * 0.9));
-      W.addSolid(circleRing(x, z, 0.3, 6), 3, null, 0); }
-    // swirl sculpture on a plinth, sign in front
-    { const [x, z] = P(56.5, cv); k.box(1.4, 0.35, 0.9, x, 0, z, col('#C9C5BC'), null, ry); k.cyl(0.07, 0.07, 1.1, x, 0.35, z, steel, 6);
-      const arcs = [[1.0, 1.9, 0.0, 0], [0.8, 2.2, 1.2, 0.6], [1.1, 2.0, -1.1, 1.4], [0.7, 2.6, 0.5, 2.6], [0.9, 2.4, -0.4, 3.6], [0.6, 1.7, 1.6, 4.4]];
-      for (const [rad, y, du, rot] of arcs) { const [ax, az] = P(56.5 + du, cv); k.geo(new THREE.TorusGeometry(rad, 0.07, 4, 18, Math.PI * 1.3), steel, new THREE.Matrix4().makeTranslation(ax, y, az).multiply(new THREE.Matrix4().makeRotationY(ry)).multiply(new THREE.Matrix4().makeRotationZ(rot))); }
-      W.addSolid(circleRing(x, z, 1.4, 8), 3, null, 0);
-      const [sx, sz] = P(54.2, cv); k.cyl(0.03, 0.03, 0.9, sx, 0, sz, blk, 5); k.geo(new THREE.BoxGeometry(0.5, 0.35, 0.03), col('#F2F2EE'), new THREE.Matrix4().makeRotationY(ry + Math.PI / 2).multiply(new THREE.Matrix4().makeRotationX(-0.5)).setPosition(sx, 0.95, sz)); }
-    // live oak in a hedged planter (u 74.4..83.9) with black benches along it
-    { const pu = 79.2, pv = 7.5, [x, z] = P(pu, pv);
-      for (const [w, d, u, v] of [[8.6, 0.9, pu, 2.6], [8.6, 0.9, pu, 12.4], [0.9, 9.8, 75.3, pv], [0.9, 9.8, 83.1, pv]]) { box(w, 0.75, d, u, v, 0.37, col('#34532B')); }
-      for (let j = 0; j < 14; j++) { const [hx, hz] = P(pu + (R() - 0.5) * 6.5, pv + (R() - 0.5) * 7.5); k.geo(new THREE.DodecahedronGeometry(1, 0), col('#3C5F2F'), new THREE.Matrix4().makeTranslation(hx, 0.45, hz).multiply(new THREE.Matrix4().makeScale(1.2, 0.55, 1.2))); }
+    // a frame along HS1's court wall: a runs along the arm, b across toward HS2
+    const mk = (o, d) => { const l = Math.hypot(d[0], d[1]), ux = d[0] / l, uz = d[1] / l, vx = uz, vz = -ux, ry = Math.atan2(-uz, ux);
+      const P = (a, b) => [o[0] + ux * a + vx * b, o[1] + uz * a + vz * b];
+      const box = (w, h, dd, a, b, y, c, f, rr = 0) => { const [x, z] = P(a, b); k.geo(new THREE.BoxGeometry(w, h, dd), c, new THREE.Matrix4().makeRotationY(ry + rr).setPosition(x, y, z), f); };
+      const solid = (a0, a1, b0, b1, h) => W.addSolid([P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)], h, null, 0);
+      return { P, box, solid, ry, ux, uz, vx, vz }; };
+    const F1 = mk([292.4, -439.2], [40.0, 55.3]), F2 = mk([340.3, -367.8], [13.9, 46.3]);
+    const benchA = (F, a, b, face) => { F.box(1.8, 0.06, 0.6, a, b, 0.45, blk); F.box(1.8, 0.5, 0.05, a, b - face * 0.28, 0.72, blk); for (const da of [-0.8, 0.8]) F.box(0.06, 0.45, 0.55, a + da, b, 0.22, blk); F.solid(a - 0.9, a + 0.9, b - 0.3, b + 0.3, 0.75); };
+    const benchB = (F, a, b, face) => { F.box(0.6, 0.06, 1.8, a, b, 0.45, blk); F.box(0.05, 0.5, 1.8, a - face * 0.28, b, 0.72, blk); for (const db of [-0.8, 0.8]) F.box(0.55, 0.45, 0.06, a, b + db, 0.22, blk); F.solid(a - 0.3, a + 0.3, b - 0.9, b + 0.9, 0.75); };
+    const lamp = (x, z) => { k.cyl(0.32, 0.36, 0.4, x, 0, z, col('#CFCBC2'), 8); k.cyl(0.09, 0.11, 4.6, x, 0.4, z, grey, 8); k.cyl(0.22, 0.16, 0.6, x, 5.0, z, grey, 8); k.cyl(0.9, 0.25, 0.25, x, 5.6, z, grey, 16); W.addSolid(circleRing(x, z, 0.3, 6), 5.5, null, 0); };
+    // HS1: ground-floor arcade along both arms
+    const arcade = (F, a0, a1) => { const n = Math.round((a1 - a0) / 4.2);
+      for (let j = 0; j <= n; j++) { const a = a0 + (a1 - a0) * j / n; F.box(1.0, 4.6, 0.5, a, 0.22, 2.3, cream, { fh: 4.6, style: 1 }); F.solid(a - 0.5, a + 0.5, 0, 0.47, 4.6); }
+      F.box(a1 - a0 + 1.0, 0.9, 0.55, (a0 + a1) / 2, 0.24, 4.15, cream);
+      for (let j = 0; j < n; j++) { const a = a0 + (a1 - a0) * (j + 0.5) / n; F.box(0.42, 0.42, 0.05, a, 0.53, 4.15, tile); }
+      F.box(a1 - a0, 3.6, 0.06, (a0 + a1) / 2, 0.03, 1.8, col('#3A3C3E'));
+      for (let j = 0; j < n; j++) { const a = a0 + (a1 - a0) * (j + 0.5) / n;
+        if (j % 2 === 0) { F.box(1.7, 2.5, 0.05, a, 0.07, 1.25, col('#2B3944')); F.box(1.8, 0.08, 0.07, a, 0.08, 2.52, col('#EDEDEA')); } else benchA(F, a, 0.85, 1); } };
+    arcade(F1, 46.5, 68.5); arcade(F2, 1.5, 21.5);
+    // HS2's court faces: cream band with red tiles over brick, round red louvers
+    const band = (F, b, a0, a1) => { F.box(a1 - a0, 1.6, 0.2, (a0 + a1) / 2, b - 0.08, 3.6, cream); for (let a = a0 + 2; a < a1 - 1; a += 4.2) F.box(0.42, 0.42, 0.05, a, b - 0.2, 3.6, tile); F.box(a1 - a0, 0.9, 0.18, (a0 + a1) / 2, b - 0.07, 0, cream); };
+    band(F1, 18.3, 42.5, 73.5); band(F2, 18.8, -4.5, 26.0);
+    for (const [F, a, b, ys] of [[F1, 70.6, 18.3, [1.6, 6.9, 11.2]], [F1, 60.0, 18.3, [8.8]], [F2, -2.6, 18.8, [1.6]], [F2, 8.0, 18.8, [8.8]]]) { for (const y of ys) { const [x, z] = F.P(a, b - 0.12); this._louver(k, x, y, z, -F.vx, -F.vz, y < 3 ? 1.2 : 1.35, red); } }
+    // covered walkways closing each arm, with openings where the long walks cross
+    const link = (F, aIn, aOut, Wd) => {
+      const sgn = Math.sign(aOut - aIn), am = (aIn + aOut) / 2, dep = Math.abs(aOut - aIn), HL = 4.7;
+      const opens = []; for (const rd of W.data.R) { if (rd.k !== 'walk') continue; for (let i = 0; i + 3 < rd.p.length; i += 2) {
+        const p = [rd.p[i] / 10, rd.p[i + 1] / 10], q = [rd.p[i + 2] / 10, rd.p[i + 3] / 10]; const toAB = ([x, z]) => { const [ox, oz] = F.P(0, 0), dx = x - ox, dz = z - oz; return [dx * F.ux + dz * F.uz, dx * F.vx + dz * F.vz]; };
+        const [a1, b1] = toAB(p), [a2, b2] = toAB(q); if ((a1 - aIn) * (a2 - aIn) > 0 || Math.abs(a2 - a1) < 1) continue; const b = b1 + (b2 - b1) * (aIn - a1) / (a2 - a1); if (b > 0.5 && b < Wd - 0.5) opens.push(b); } }
+      const hw = 2.0, segs = []; let b0 = 0; for (const o of opens.sort((x, y) => x - y)) { if (o - hw > b0 + 0.3) segs.push([b0, o - hw]); b0 = Math.max(b0, o + hw); } if (Wd > b0 + 0.3) segs.push([b0, Wd]);
+      for (const [s0, s1] of segs) { F.box(0.5, HL, s1 - s0, aIn - sgn * 0.25, (s0 + s1) / 2, HL / 2, cream, { fh: HL, style: 1 }); F.solid(Math.min(aIn, aIn - sgn * 0.5), Math.max(aIn, aIn - sgn * 0.5), s0, s1, HL);
+        for (let b = s0 + 1.6; b < s1 - 1.0; b += 3.2) F.box(0.05, 0.42, 0.42, aIn - sgn * 0.52, b, 3.3, tile); }
+      F.box(dep + 0.4, 0.8, Wd, am, Wd / 2, HL - 0.4, cream); F.box(dep + 0.7, 0.12, Wd + 0.3, am, Wd / 2, HL + 0.4, col('#D4CCBA'));
+      for (let b = 1.0; b <= Wd - 0.9; b += (Wd - 1.9) / 4) { F.box(0.8, HL - 0.8, 0.8, aOut - sgn * 0.4, b, (HL - 0.8) / 2, cream); F.solid(aOut - 0.8 * (sgn > 0 ? 1 : 0), aOut + 0.8 * (sgn > 0 ? 0 : 1), b - 0.4, b + 0.4, HL); }
+      for (const o of opens) F.box(0.25, 0.35, 0.8, aIn - sgn * 0.3, o + 2.6, 3.0, col('#DADAD6'));
+    };
+    link(F1, 45.3, 41.6, 18.3); link(F2, 23.3, 27.0, 18.8);
+    // concave cream bays facing the plaza: HS1 and HS2 curve in toward each other
+    const bay = (pts, cx, cz, doors, louvers) => {
+      for (let i = 0; i + 1 < pts.length; i++) { const [x1, z1] = pts[i], [x2, z2] = pts[i + 1], len = Math.hypot(x2 - x1, z2 - z1), tx = (x2 - x1) / len, tz = (z2 - z1) / len;
+        let nx = -tz, nz = tx; const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2; if ((cx - mx) * nx + (cz - mz) * nz < 0) { nx = -nx; nz = -nz; }
+        k.geo(new THREE.BoxGeometry(len + 0.12, 15.0, 0.4), cream, faceM(mx + nx * 0.2, 7.5, mz + nz * 0.2, nx, nz), { fh: 4.4, style: 1, base: 0, top: 15.0 });
+        k.geo(new THREE.BoxGeometry(len + 0.5, 0.35, 0.9), col('#D4CCBA'), faceM(mx + nx * 0.3, 15.1, mz + nz * 0.3, nx, nz));
+        for (const y of [6.6, 11.0]) { const w = Math.min(2.2, len - 1.0); k.geo(new THREE.BoxGeometry(w, 2.8, 0.06), col('#2A3C66'), faceM(mx + nx * 0.42, y, mz + nz * 0.42, nx, nz));
+          k.geo(new THREE.BoxGeometry(w + 0.1, 0.07, 0.08), col('#EDEDEA'), faceM(mx + nx * 0.45, y, mz + nz * 0.45, nx, nz)); k.geo(new THREE.BoxGeometry(0.07, 2.8, 0.08), col('#EDEDEA'), faceM(mx + nx * 0.45, y, mz + nz * 0.45, nx, nz)); }
+        if (doors) { k.geo(new THREE.BoxGeometry(2.0, 2.7, 0.06), col('#2B3944'), faceM(mx + nx * 0.42, 1.35, mz + nz * 0.42, nx, nz)); k.geo(new THREE.BoxGeometry(2.1, 0.1, 0.08), col('#EDEDEA'), faceM(mx + nx * 0.45, 2.7, mz + nz * 0.45, nx, nz));
+          for (const d of [-1, 0, 1]) { const ox = tx * d, oz = tz * d; k.geo(new THREE.BoxGeometry(0.08, 2.7, 0.08), col('#EDEDEA'), faceM(mx + ox + nx * 0.45, 1.35, mz + oz + nz * 0.45, nx, nz)); }
+          k.geo(new THREE.BoxGeometry(2.0, 1.3, 0.06), col('#2B3944'), faceM(mx + nx * 0.42, 3.6, mz + nz * 0.42, nx, nz)); }
+        else { k.geo(new THREE.BoxGeometry(Math.min(2.2, len - 1.0), 3.0, 0.06), col('#2A3C66'), faceM(mx + nx * 0.42, 2.2, mz + nz * 0.42, nx, nz)); } } };
+    const PC = [345.0, -377.5];
+    bay([[340.3, -367.8], [334.6, -371.2], [332.9, -373.1], [331.7, -378.4], [332.4, -383.9]], PC[0], PC[1], true);
+    bay([[350.9, -390.2], [354.3, -388.4], [356.9, -384.9], [357.5, -381.9], [356.8, -378.1]], PC[0], PC[1], true);
+    // plaza: live oak in a hedged planter (u 74.4..83.9), black benches, disc lamps, a directory sign
+    { const F = F1, pu = 79.2, pv = 7.5, [x, z] = F.P(pu, pv);
+      for (const [w, d, u, v] of [[8.6, 0.9, pu, 2.6], [8.6, 0.9, pu, 12.4], [0.9, 9.8, 75.3, pv], [0.9, 9.8, 83.1, pv]]) F.box(w, 0.75, d, u, v, 0.37, col('#34532B'));
+      for (let j = 0; j < 14; j++) { const [hx, hz] = F.P(pu + (R() - 0.5) * 6.5, pv + (R() - 0.5) * 7.5); k.geo(new THREE.DodecahedronGeometry(1, 0), col('#3C5F2F'), new THREE.Matrix4().makeTranslation(hx, 0.45, hz).multiply(new THREE.Matrix4().makeScale(1.2, 0.55, 1.2))); }
       k.cyl(0.32, 0.45, 3.6, x, 0, z, col('#4E3E31'), 8);
-      for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2 + 0.4; k.geo(new THREE.CylinderGeometry(0.14, 0.24, 4, 6), col('#4E3E31'), new THREE.Matrix4().makeTranslation(x + Math.cos(a) * 1.3, 4.5, z + Math.sin(a) * 1.3).multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)), 0.7))); }
-      for (let j = 0; j < 9; j++) { const a = j / 9 * Math.PI * 2, rr = j % 3 === 0 ? 0 : 3.3; k.geo(new THREE.DodecahedronGeometry(2.6, 0), col(j % 2 ? '#3F5F2E' : '#4A6B34'), new THREE.Matrix4().makeTranslation(x + Math.cos(a) * rr, 6.4 + (j % 3) * 0.6, z + Math.sin(a) * rr).multiply(new THREE.Matrix4().makeScale(1.2, 0.7, 1.2))); }
-      W.addSolid(circleRing(x, z, 0.5, 8), 6, null, 0);
-      solidUV(74.8, 83.6, 2.1, 12.9, 0.75);
-      for (const v of [4.8, 10.2]) { box(0.6, 0.06, 1.8, 74.0, v, 0.45, blk); box(0.05, 0.5, 1.8, 74.28, v, 0.72, blk); for (const dv of [-0.8, 0.8]) box(0.55, 0.45, 0.06, 74.0, v + dv, 0.22, blk); solidUV(73.7, 74.3, v - 0.9, v + 0.9, 0.75); }   // facing the sculpture
-      for (const u of [77.2, 81.2]) { const [bx, bz] = P(u, 1.75); k.geo(new THREE.BoxGeometry(1.8, 0.06, 0.6), blk, new THREE.Matrix4().makeRotationY(ry).setPosition(bx, 0.45, bz)); k.geo(new THREE.BoxGeometry(1.8, 0.5, 0.05), blk, new THREE.Matrix4().makeRotationY(ry).setPosition(...P(u, 2.05).slice(0, 1), 0.72, P(u, 2.05)[1])); W.addSolid([P(u - 0.9, 1.45), P(u + 0.9, 1.45), P(u + 0.9, 2.1), P(u - 0.9, 2.1)], 0.75, null, 0); }
-    }
-    // plain grey lamp poles on concrete footings
-    for (const [u, v] of [[44.8, 3.6], [58, 15.0], [71.5, 3.6], [86, 15.2]]) { const [x, z] = P(u, v); k.cyl(0.3, 0.34, 0.35, x, 0, z, col('#CFCBC2'), 8); k.cyl(0.08, 0.1, 5.2, x, 0.35, z, grey, 8); k.cyl(0.2, 0.15, 0.4, x, 5.55, z, grey, 8); W.addSolid(circleRing(x, z, 0.3, 6), 5.5, null, 0); }
+      for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2 + 0.4; k.geo(new THREE.CylinderGeometry(0.14, 0.24, 3.4, 6), col('#4E3E31'), new THREE.Matrix4().makeTranslation(x + Math.cos(a) * 1.0, 4.4, z + Math.sin(a) * 1.0).multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)), 0.6))); }
+      for (let j = 0; j < 9; j++) { const a = j / 9 * Math.PI * 2, rr = j % 3 === 0 ? 0.5 : 3.0; k.geo(new THREE.DodecahedronGeometry(2.6, 0), col(j % 2 ? '#3F5F2E' : '#4A6B34'), new THREE.Matrix4().makeTranslation(x + Math.cos(a) * rr, 6.0 + (j % 3) * 0.5, z + Math.sin(a) * rr).multiply(new THREE.Matrix4().makeScale(1.2, 0.7, 1.2))); }
+      W.addSolid(circleRing(x, z, 0.5, 8), 6, null, 0); F.solid(74.8, 83.6, 2.1, 12.9, 0.75);
+      for (const v of [4.8, 10.2]) benchB(F, 74.0, v, 1);
+      for (const u of [77.2, 81.2]) benchA(F, u, 13.6, -1);
+      for (const [u, v] of [[72.5, 3.6], [86.0, 14.5]]) lamp(...F.P(u, v));
+      const [sx, sz] = F.P(73.0, 14.2); k.cyl(0.05, 0.05, 1.6, sx, 0, sz, blk, 5); k.geo(new THREE.BoxGeometry(1.0, 0.8, 0.08), col('#3A3530'), new THREE.Matrix4().makeRotationY(F.ry).setPosition(sx, 1.4, sz)); }
+    // NW arm bed (u 45.3..70.9, v 3.8..14.6): hedge border, shrub mounds, bushy small trees, tangled ribbon sculpture
+    { const F = F1, u0 = 45.6, u1 = 70.6, v0 = 4.1, v1 = 14.3;
+      for (const [w, d, u, v] of [[u1 - u0, 0.7, (u0 + u1) / 2, v0 + 0.35], [u1 - u0, 0.7, (u0 + u1) / 2, v1 - 0.35], [0.7, v1 - v0, u0 + 0.35, (v0 + v1) / 2], [0.7, v1 - v0, u1 - 0.35, (v0 + v1) / 2]]) F.box(w, 0.6, d, u, v, 0.3, col('#3F6A30'));
+      for (let u = u0 + 1.5; u < u1 - 1; u += 1.6) for (let v = v0 + 1.4; v < v1 - 1; v += 1.6) { if (Math.hypot(u - 51.5, v - 7.0) < 2.4) continue; const [x, z] = F.P(u + (R() - 0.5) * 0.8, v + (R() - 0.5) * 0.8), s = 0.8 + R() * 0.5;
+        k.geo(new THREE.DodecahedronGeometry(1, 0), col(R() < 0.5 ? '#6E8F3E' : '#5C7F36'), new THREE.Matrix4().makeTranslation(x, 0.5 * s, z).multiply(new THREE.Matrix4().makeScale(s, 0.7 * s, s))); }
+      for (const [u, v] of [[57, 11], [63.5, 6.5], [68, 11.5]]) { const [x, z] = F.P(u, v); k.cyl(0.12, 0.16, 2.2, x, 0, z, col('#6A5644'), 6);
+        for (let j = 0; j < 5; j++) k.geo(new THREE.DodecahedronGeometry(1.4, 0), col(j % 2 ? '#3E6B2E' : '#4C7A35'), new THREE.Matrix4().makeTranslation(x + Math.cos(j * 1.3) * 1.2, 2.6 + (j % 2) * 0.6, z + Math.sin(j * 1.3) * 1.2));
+        W.addSolid(circleRing(x, z, 0.3, 6), 3, null, 0); }
+      const [sx, sz] = F.P(51.5, 7.0);
+      for (const [rad, y, da, rot, tw] of [[0.9, 1.3, 0, 0.3, 0], [0.7, 1.8, 0.8, 1.7, 0.9], [1.0, 1.1, -0.7, 2.6, 1.8], [0.6, 2.1, 0.3, 4.0, 2.5], [0.8, 1.5, -0.2, 5.2, 0.4], [0.5, 1.0, 1.1, 0.9, 1.2]]) {
+        const [ax, az] = F.P(51.5 + da, 7.0 + da * 0.4); k.geo(new THREE.TorusGeometry(rad, 0.06, 4, 16, Math.PI * 1.4), steel, new THREE.Matrix4().makeTranslation(ax, y, az).multiply(new THREE.Matrix4().makeRotationY(F.ry + tw)).multiply(new THREE.Matrix4().makeRotationZ(rot))); }
+      W.addSolid(circleRing(sx, sz, 1.6, 8), 2.6, null, 0);
+      F.solid(u0, u1, v0, v1, 0.6); }
+    // SE arm bed (s -1.6..23.3, t 4.6..14.6): oval lawn ringed with lilies and cannas, crape myrtles, swirl sculpture
+    { const F = F2, a0 = -1.3, a1 = 23.2, b0 = 4.5, b1 = 14.7, cu = (a0 + a1) / 2, cv = (b0 + b1) / 2, ea = 8.6, eb = 3.3;
+      { const [x, z] = F.P(cu, cv), oval = decal(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), '#79A648', 0.07, 2); oval.scale.set(ea, 1, eb); oval.position.x = x; oval.position.z = z; oval.rotation.y = F.ry; this.group.add(oval);
+        const bed = decal(new THREE.PlaneGeometry(a1 - a0, b1 - b0).rotateX(-Math.PI / 2), '#4A3A2C', 0.065, 1); bed.position.x = x; bed.position.z = z; bed.rotation.y = F.ry; this.group.add(bed); }
+      const clumps = [];
+      for (let u = a0 + 0.8; u <= a1 - 0.6; u += 0.9) for (let v = b0 + 0.6; v <= b1 - 0.6; v += 0.9) {
+        const e = ((u - cu) / ea) ** 2 + ((v - cv) / eb) ** 2; if (e < 1.08) continue;
+        const kind = R(), h = 0.5 + R() * 0.6, [x, z] = F.P(u + (R() - 0.5) * 0.5, v + (R() - 0.5) * 0.5);
+        if (u < a0 + 3.5) { clumps.push([x, z, 1.1 + R() * 0.5, 1.4 + R() * 0.6, '#2F5A2A']); continue; }   // shrubs at the plaza end
+        clumps.push([x, z, 0.45 + R() * 0.15, h, kind < 0.3 ? '#4A2430' : kind < 0.8 ? '#4F8A38' : '#5C7F34']);
+        if (R() < 0.18) k.geo(new THREE.ConeGeometry(0.12, 0.25, 5), col(R() < 0.6 ? '#E6C53A' : '#C8382B'), new THREE.Matrix4().makeTranslation(x, h + 0.1, z));
+      }
+      for (const [x, z, rr, h, c] of clumps) k.geo(new THREE.DodecahedronGeometry(1, 0), col(c), new THREE.Matrix4().makeTranslation(x, h * 0.45, z).multiply(new THREE.Matrix4().makeScale(rr, h * 0.55, rr)));
+      for (const [u, v] of [[5.0, 5.2], [6.0, 14.0], [18.5, 14.0], [19.0, 5.2]]) { const [x, z] = F.P(u, v);
+        for (let j = 0; j < 3; j++) { const a = j * 2.1 + u; k.geo(new THREE.CylinderGeometry(0.05, 0.08, 3.4, 5), col('#8E7A66'), new THREE.Matrix4().makeTranslation(x + Math.cos(a) * 0.18, 1.7, z + Math.sin(a) * 0.18).multiply(new THREE.Matrix4().makeRotationZ(Math.cos(a) * 0.12))); }
+        for (let j = 0; j < 4; j++) k.geo(new THREE.DodecahedronGeometry(0.9, 0), col(j % 2 ? '#6F9447' : '#5F873E'), new THREE.Matrix4().makeTranslation(x + Math.cos(j * 1.6) * 0.9, 3.6 + (j % 2) * 0.5, z + Math.sin(j * 1.6) * 0.9));
+        W.addSolid(circleRing(x, z, 0.3, 6), 3, null, 0); }
+      { const [x, z] = F.P(cu, cv); k.box(1.4, 0.35, 0.9, x, 0, z, col('#C9C5BC'), null, F.ry); k.cyl(0.07, 0.07, 1.1, x, 0.35, z, steel, 6);
+        for (const [rad, y, du, rot] of [[1.0, 1.9, 0.0, 0], [0.8, 2.2, 1.2, 0.6], [1.1, 2.0, -1.1, 1.4], [0.7, 2.6, 0.5, 2.6], [0.9, 2.4, -0.4, 3.6], [0.6, 1.7, 1.6, 4.4]]) { const [ax, az] = F.P(cu + du, cv); k.geo(new THREE.TorusGeometry(rad, 0.07, 4, 18, Math.PI * 1.3), steel, new THREE.Matrix4().makeTranslation(ax, y, az).multiply(new THREE.Matrix4().makeRotationY(F.ry)).multiply(new THREE.Matrix4().makeRotationZ(rot))); }
+        W.addSolid(circleRing(x, z, 1.4, 8), 3, null, 0);
+        const [sx, sz] = F.P(cu - 2.4, cv); k.cyl(0.03, 0.03, 0.9, sx, 0, sz, blk, 5); k.geo(new THREE.BoxGeometry(0.5, 0.35, 0.03), col('#F2F2EE'), new THREE.Matrix4().makeRotationY(F.ry + Math.PI / 2).multiply(new THREE.Matrix4().makeRotationX(-0.5)).setPosition(sx, 0.95, sz)); }
+      F.box(a1 - a0, 0.1, 0.15, cu, b0, 0.05, col('#BDB7AA')); F.box(a1 - a0, 0.1, 0.15, cu, b1, 0.05, col('#BDB7AA'));
+      for (const [u, v] of [[0, 3.6], [12, 15.6], [22, 3.6]]) lamp(...F.P(u, v)); }
+    for (const [u, v] of [[47.5, 3.6], [58, 15.2], [69, 3.6]]) lamp(...F1.P(u, v));
     this.group.add(k.mesh(this.mat));
+  }
+
+  // ---------- SPRK (formerly the Global UCF building) ----------
+  // UCF's innovation building, built 2016 as Global UCF (LEED Gold, steel roof made for solar panels), three storeys
+  // with a tall parapet. Night photo + aerials: dark brown-red brick, cream cast-stone bands and panels, thin dark
+  // metal sunshade fins over the window rows. A tall glass stair tower with grey mullions stands at the corner where the
+  // long south-east face meets the curved south-west end. The curve has a deep two-storey recessed glass portal
+  // framed in brick, with a cantilevered canopy over the doors. On the long north-west face a cream stone entry bay
+  // holds a full-height glass curtain wall. The roof is pale metal with a long band of solar panels. No lettering (kept generic).
+  sprk(c) {
+    const L = this._place('SPRK', /sprk|global ucf|ucf global/i, [c[0], c[1], 0, 'fixed'], 60);
+    if (!L.hit) { this.list.pop(); this.group.remove(L.g); return; }
+    const k = new Kit(), loc = (pts) => pts.map(([x, z]) => [x - L.cx, z - L.cz]), r = loc(L.hit.ring);
+    const brick = col('#5E3328'), stone = col('#DCCFB4'), glass = col('#2D3F4C'), mull = col('#9AA3A8'), fin = col('#2E3236');
+    const H = 13.6, fh = 4.4;
+    k.prism(r, 0, H, brick, { fh, style: 11 });
+    k.prism(offsetRing(r, 0.08), 0, 0.8, stone);
+    for (const y of [fh - 0.25, 2 * fh - 0.25]) k.prism(offsetRing(r, 0.08), y, y + 0.55, stone);
+    for (const y of [fh - 1.05, 2 * fh - 1.05, 3 * fh - 1.05]) k.prism(offsetRing(r, 0.55), y, y + 0.08, fin);   // sunshade fins over the window heads
+    k.prism(offsetRing(r, 0.15), H - 0.5, H + 0.6, stone); k.prism(offsetRing(r, -0.4), H + 0.6, H + 0.66, col('#D8DADB'));
+    L.solid(r, H + 0.6);
+    const known = Math.abs(L.hit.cx - 391) < 15 && Math.abs(L.hit.cz + 549) < 15;
+    if (known) {
+      let sg = 0; for (let i = 0; i < r.length; i++) { const [x1, z1] = r[i], [x2, z2] = r[(i + 1) % r.length]; sg += x1 * z2 - x2 * z1; } sg = sg > 0 ? 1 : -1;
+      const seg = (a, b) => { const [p, q] = loc([a, b]), l = Math.hypot(q[0] - p[0], q[1] - p[1]), tx = (q[0] - p[0]) / l, tz = (q[1] - p[1]) / l; return { p, q, l, tx, tz, nx: tz * sg, nz: -tx * sg, mx: (p[0] + q[0]) / 2, mz: (p[1] + q[1]) / 2 }; };
+      // glass stair tower on the SE face by the curved end
+      { const s = seg([382.5, -578.7], [375.9, -584.7]), D = 6.5, TH = H + 3.4, cx = s.mx - s.nx * (D / 2 - 0.1), cz = s.mz - s.nz * (D / 2 - 0.1), ry = Math.atan2(-s.tz, s.tx);
+        k.box(s.l + 0.2, TH, D, cx, 0, cz, glass, { fh: 2.2, style: 3 }, ry);
+        for (let j = 0; j <= 4; j++) { const t = -s.l / 2 + j * s.l / 4; k.box(0.14, TH, D + 0.12, cx + s.tx * t, 0, cz + s.tz * t, mull, null, ry); }
+        for (let y = 2.2; y < TH; y += 2.2) k.box(s.l + 0.3, 0.12, D + 0.14, cx, y, cz, mull, null, ry);
+        k.box(s.l + 0.5, 0.4, D + 0.4, cx, TH, cz, col('#C9CCCD'), null, ry); }
+      // two-storey recessed glass portal in the curve, framed in brick, with a canopy
+      { const s = seg([371.6, -579.5], [367.5, -572.5]), w = Math.min(6.4, s.l - 1.2), ph = 2 * fh + 1.6;
+        k.geo(new THREE.BoxGeometry(w, ph, 0.12), glass, faceM(s.mx + s.nx * 0.08, ph / 2, s.mz + s.nz * 0.08, s.nx, s.nz), { fh: 2.4, style: 3, base: 0, top: ph });
+        for (const d of [-1, 1]) k.geo(new THREE.BoxGeometry(0.9, ph + 1.2, 1.4), brick, new THREE.Matrix4().makeRotationY(Math.atan2(s.nx, s.nz)).setPosition(s.mx + s.tx * d * (w / 2 + 0.45) + s.nx * 0.7, (ph + 1.2) / 2, s.mz + s.tz * d * (w / 2 + 0.45) + s.nz * 0.7), { fh: 20, style: 10, base: 0, top: ph + 1.2 });
+        k.geo(new THREE.BoxGeometry(w + 1.8, 1.2, 1.4), brick, new THREE.Matrix4().makeRotationY(Math.atan2(s.nx, s.nz)).setPosition(s.mx + s.nx * 0.7, ph + 0.6, s.mz + s.nz * 0.7));
+        for (const y of [3.6, 2 * fh]) k.geo(new THREE.BoxGeometry(w, 0.3, 0.2), mull, faceM(s.mx + s.nx * 0.2, y, s.mz + s.nz * 0.2, s.nx, s.nz));
+        k.geo(new THREE.BoxGeometry(w + 2.4, 0.35, 3.2), col('#E6E6E3'), faceM(s.mx + s.nx * 1.6, 3.9, s.mz + s.nz * 1.6, s.nx, s.nz));
+        k.geo(new THREE.BoxGeometry(2.4, 2.6, 0.08), col('#E8E8E4'), faceM(s.mx + s.nx * 0.16, 1.3, s.mz + s.nz * 0.16, s.nx, s.nz)); k.geo(new THREE.BoxGeometry(2.2, 2.4, 0.06), col('#3A4A52'), faceM(s.mx + s.nx * 0.2, 1.25, s.mz + s.nz * 0.2, s.nx, s.nz));
+        for (const d of [-1, 1]) L.solid(L.rect(0.9, 1.4).map(([a, b]) => { const x0 = s.mx + s.tx * d * (w / 2 + 0.45) + s.nx * 0.7, z0 = s.mz + s.tz * d * (w / 2 + 0.45) + s.nz * 0.7; return [x0 + a * s.tx + b * s.nx, z0 + a * s.tz + b * s.nz]; }), ph + 1.2); }
+      // cream stone entry bay with a full-height curtain wall in the NW face's recess
+      { const s = seg([381.6, -545.6], [386.8, -541.0]), wh = H - 0.6;
+        k.geo(new THREE.BoxGeometry(s.l - 0.4, wh, 0.12), glass, faceM(s.mx + s.nx * 0.08, wh / 2, s.mz + s.nz * 0.08, s.nx, s.nz), { fh: 2.2, style: 3, base: 0, top: wh });
+        for (let j = 1; j < 4; j++) { const t = -s.l / 2 + j * s.l / 4; k.geo(new THREE.BoxGeometry(0.1, wh, 0.1), mull, faceM(s.mx + s.tx * t + s.nx * 0.16, wh / 2, s.mz + s.tz * t + s.nz * 0.16, s.nx, s.nz)); }
+        for (const y of [3.4, fh + 3.4, 2 * fh + 3.4]) k.geo(new THREE.BoxGeometry(s.l - 0.4, 0.5, 0.16), col('#C2C6C8'), faceM(s.mx + s.nx * 0.16, y, s.mz + s.nz * 0.16, s.nx, s.nz));
+        k.geo(new THREE.BoxGeometry(2.4, 2.6, 0.1), col('#E8E8E4'), faceM(s.mx + s.nx * 0.2, 1.3, s.mz + s.nz * 0.2, s.nx, s.nz)); k.geo(new THREE.BoxGeometry(2.2, 2.4, 0.08), col('#3A4A52'), faceM(s.mx + s.nx * 0.25, 1.25, s.mz + s.nz * 0.25, s.nx, s.nz));
+        for (const [a, b] of [[[380.0, -543.8], [381.6, -545.6]], [[386.8, -541.0], [385.1, -539.1]]]) { const e = seg(a, b); k.geo(new THREE.BoxGeometry(e.l + 1.6, H + 1.2, 1.6), stone, new THREE.Matrix4().makeRotationY(Math.atan2(-e.tz, e.tx)).setPosition(e.mx, (H + 1.2) / 2, e.mz), { fh, style: 1, base: 0, top: H + 1.2 }); } }
+      // stone end piers on the NE end's corners
+      for (const p of [[400.6, -525.3], [416.9, -535.7], [420.5, -546.7], [364.3, -557.8]]) { const [x, z] = loc([p])[0]; k.box(2.4, H + 1.0, 2.4, x, 0, z, stone, { fh, style: 1 }, 0.84); }
+      // pale metal roof with a long band of solar panels
+      const F = frame(pcaAngle(r)), E = extent(r, F), um = (E.u0 + E.u1) / 2 + 3, vm = (E.v0 + E.v1) / 2;
+      for (let j = 0; j < 2; j++) { const [x, z] = F.uv(um, vm + (j - 0.5) * 4.2); k.geo(new THREE.BoxGeometry((E.u1 - E.u0) * 0.5, 0.12, 3.6), col('#2A3D5E'), new THREE.Matrix4().makeRotationY(F.ry).multiply(new THREE.Matrix4().makeRotationX((j - 0.5) * 0.4)).setPosition(x, H + 1.3, z));
+        k.geo(new THREE.BoxGeometry((E.u1 - E.u0) * 0.5, 0.7, 0.15), mull, new THREE.Matrix4().makeRotationY(F.ry).setPosition(x, H + 0.95, z)); }
+    }
+    L.mesh = k.mesh(this.mat); L.label(offsetRing(r, 5));
+    L.travel(...(known ? loc([[352, -590]])[0] : [0, 40]), 0, 0);
   }
 
   // ---------- Health Sciences I ----------
